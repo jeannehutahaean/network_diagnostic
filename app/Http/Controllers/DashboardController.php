@@ -44,8 +44,7 @@ class DashboardController extends Controller
      */
     public function logs()
     {
-        $logs = ActivityLog::orderBy('created_at', 'desc')->paginate(15);
-
-        return view('network.logs', compact('logs'));
+        $logs =\App\Models\SpeedLog::orderBy('created_at', 'desc')->paginate(15);
+        return view('network.log', compact('logs'));
     }
 }

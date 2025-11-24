@@ -1,21 +1,58 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-3xl mx-auto mt-10 bg-white p-6 rounded-2xl shadow-lg">
-    <h1 class="text-2xl font-semibold text-center mb-6">Network Diagnostic Tool (UBP IT Support)</h1>
+<div class="max-w-3xl mx-auto mt-10 bg-white p-8 rounded-2xl shadow-lg text-center">
+    <h1 class="text-2xl font-semibold mb-6">Network Speed Test (UBP IT Support)</h1>
 
-    <div class="space-y-4">
-        <button onclick="getIP()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Cek IP Address</button>
-        <p id="ipResult" class="font-mono bg-gray-100 p-3 rounded"></p>
+    <button onclick="runSpeedTest()" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700">
+        Jalankan Tes Kecepatan
+    </button>
 
-        <input id="pingHost" type="text" placeholder="Masukkan host (contoh: google.com)" class="border p-2 rounded w-full">
-        <button onclick="pingTest()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Tes Ping</button>
-        <pre id="pingResult" class="bg-gray-100 p-3 rounded text-sm overflow-auto"></pre>
-
-        <button onclick="runSpeedTest()" class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700">Tes Kecepatan</button>
-        <pre id="speedResult" class="bg-gray-100 p-3 rounded text-sm overflow-auto"></pre>
+    <!-- Loading Animasi -->
+    <div id="loading" class="hidden mt-6">
+        <div class="flex justify-center items-center space-x-2">
+            <div class="w-4 h-4 bg-blue-500 rounded-full animate-bounce"></div>
+            <div class="w-4 h-4 bg-blue-500 rounded-full animate-bounce delay-150"></div>
+            <div class="w-4 h-4 bg-blue-500 rounded-full animate-bounce delay-300"></div>
+        </div>
+        <p class="text-gray-500 mt-2">Menjalankan speed test...</p>
     </div>
+
+    <pre id="speedResult" class="bg-gray-100 mt-6 p-4 rounded text-left text-sm font-mono hidden"></pre>
 </div>
 
-<script src="{{ asset('js/network.js') }}"></script>
+<script>
+function runSpeedTest() {
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('speedResult').classList.add('hidden');
+
+    fetch('/network/speedtest')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('speedResult').classList.remove('hidden');
+
+            if (data.error) {
+                document.getElementById('speedResult').textContent = "❌ " + data.error;
+                return;
+            }
+
+            let result = `
+📡 ISP: ${data.isp}
+🌐 Internal IP: ${data.interface.internalIp}
+🌐 External IP: ${data.interface.externalIp}
+🏠 Server: ${data.server.name} - ${data.server.location}
+⚡ Ping: ${data.ping.latency} ms
+⬇️ Download: ${(data.download.bandwidth / 125000).toFixed(2)} Mbps
+⬆️ Upload: ${(data.upload.bandwidth / 125000).toFixed(2)} Mbps
+🔗 Result URL: ${data.result.url}
+            `;
+
+            document.getElementById('speedResult').textContent = result;
+        })
+        .catch(err => {
+            document.getElementById('speedResult').textContent = "❌ Gagal: " + err;
+        });
+}
+</script>
 @endsection
